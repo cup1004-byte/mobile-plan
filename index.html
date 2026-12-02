@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3d5afe">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="요금제 비교">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>모바일 요금제 비교 (혜택 포함)</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --sub: #5b6475; --line: #e3e6ec;
+    --accent: #3d5afe; --accent-soft: #eef1ff; --good: #12805c; --warn: #b45309; --warn-soft: #fff6e6;
+    --bad: #b42318; --radius: 12px;
+    --skt: #e5484d; --kt: #222; --lgu: #c2185b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 20px; position: sticky; top: 0; z-index: 20; }
+  .head-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: -0.3px; }
+  .status { color: var(--sub); font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #eef0f4; color: var(--sub); white-space: nowrap; }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.good { background: #e7f6ef; color: var(--good); }
+  .head-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 8px; }
+  .btn:hover { border-color: #c5cad4; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.small { padding: 3px 8px; font-size: 12px; }
+  .banner { max-width: 1280px; margin: 12px auto 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); border: 1px solid #d6dcff; display: none; }
+  .banner.show { display: block; }
+  .banner .diff-list { margin: 8px 0 0; font-size: 13px; max-height: 220px; overflow: auto; display: none; }
+  .banner.open .diff-list { display: block; }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px 20px 60px; display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+  aside { position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .panel h2 { font-size: 14px; margin: 0 0 10px; }
+  .field { margin-bottom: 12px; }
+  .field > label, .field > .lbl { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  input[type=number], input[type=text], select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: #fff; width: 100%; }
+  input[type=range] { width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; background: #fff; user-select: none; }
+  .chip input { margin: 0; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+  .hint { font-size: 12px; color: var(--sub); margin-top: 4px; }
+  .check { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; margin: 6px 0; }
+  .check input { margin-top: 3px; }
+  .summary { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .summary strong { font-size: 15px; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+  .item-main { display: grid; grid-template-columns: 32px 1.6fr 1.2fr 1.3fr 150px; gap: 12px; padding: 12px 14px; align-items: center; cursor: pointer; }
+  .rank { font-weight: 700; color: var(--sub); text-align: center; }
+  .rank.top { color: var(--accent); }
+  .pname { font-weight: 600; word-break: keep-all; }
+  .pmeta { font-size: 12px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 2px; align-items: center; }
+  .net { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 4px; border: 1px solid currentColor; }
+  .net.SKT { color: var(--skt); } .net.KT { color: var(--kt); } .net.LGUp { color: var(--lgu); }
+  .spec { font-size: 13px; }
+  .spec .sub { color: var(--sub); font-size: 12px; }
+  .price { font-size: 13px; }
+  .price .sub { color: var(--sub); font-size: 12px; }
+  .eff { text-align: right; }
+  .eff .big { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .eff .sub { font-size: 12px; color: var(--sub); }
+  .tag { font-size: 11px; padding: 0 6px; border-radius: 4px; background: #eef0f4; color: var(--sub); }
+  .tag.benefit { background: #e7f6ef; color: var(--good); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.manual { background: #f3e8ff; color: #7e22ce; }
+  .detail { display: none; border-top: 1px dashed var(--line); padding: 12px 14px 14px 58px; font-size: 13px; }
+  .item.open .detail { display: block; }
+  .detail table { border-collapse: collapse; margin: 4px 0 10px; }
+  .detail td { padding: 2px 14px 2px 0; vertical-align: top; }
+  .detail td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .detail .total td { border-top: 1px solid var(--line); font-weight: 700; padding-top: 4px; }
+  .muted { color: var(--sub); }
+  a { color: var(--accent); }
+  .more { text-align: center; margin: 12px 0; }
+  .empty { padding: 40px; text-align: center; color: var(--sub); background: var(--card); border-radius: var(--radius); border: 1px dashed var(--line); }
+  dialog { border: none; border-radius: 14px; padding: 0; width: min(640px, 94vw); box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  dialog::backdrop { background: rgba(20,24,33,.45); }
+  .dlg-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .dlg-head h3 { margin: 0; font-size: 16px; }
+  .dlg-body { padding: 14px 18px; max-height: 70vh; overflow: auto; font-size: 13px; }
+  .dlg-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .cb-row { display: grid; grid-template-columns: 20px 1fr 110px; gap: 8px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .cb-row:last-child { border-bottom: none; }
+  code, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: #f1f3f6; padding: 1px 5px; border-radius: 4px; }
+  ol.steps { padding-left: 18px; margin: 6px 0 12px; }
+  ol.steps li { margin: 3px 0; }
+  .toggle-filters { display: none; }
+  .mspec { display: none; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 12px; }
+    aside { position: static; max-height: none; display: none; }
+    aside.show { display: flex; }
+    .toggle-filters { display: inline-block; }
+    .item-main { grid-template-columns: 26px 1fr 120px; }
+    .item-main .spec, .item-main .price { display: none; }
+    .mspec { display: block; font-size: 12px; color: var(--ink); margin-top: 3px; }
+    .mspec .sub { color: var(--sub); }
+    .detail { padding-left: 14px; }
+  }
+  @media (max-width: 600px) {
+    header { position: static; padding: 10px 12px; }
+    h1 { font-size: 17px; }
+    h1 .muted { display: none; }
+    .status { font-size: 12px; gap: 6px; }
+    .head-row { gap: 8px; }
+    .head-actions { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .head-actions::-webkit-scrollbar { display: none; }
+    .head-actions .btn { flex: none; padding: 6px 10px; font-size: 13px; }
+    main { padding: 10px 10px 40px; gap: 10px; }
+    .summary { padding: 10px 12px; font-size: 13px; }
+    .summary strong { font-size: 14px; }
+    .item-main { grid-template-columns: 22px 1fr auto; gap: 8px; padding: 10px 12px; }
+    .eff .big { font-size: 16px; }
+    .eff .sub { font-size: 11px; }
+    .dlg-body { max-height: 75vh; }
+    input[type=number], input[type=text], select { font-size: 16px; } /* 아이폰에서 입력할 때 화면이 확대되지 않게 */
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <div>
+      <h1>모바일 요금제 비교 <span class="muted" style="font-weight:400;font-size:13px">혜택 포함 실제 비용</span></h1>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="head-actions">
+      <button class="btn toggle-filters" id="btnFilters">조건 설정</button>
+      <button class="btn primary" id="btnImport">데이터 불러오기</button>
+      <button class="btn" id="btnAdd">요금제 직접 추가</button>
+      <button class="btn" id="btnChannel">채널 혜택</button>
+      <button class="btn" id="btnExport">내보내기</button>
+      <button class="btn" id="btnHelp">자동 업데이트</button>
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <div class="banner" id="diffBanner"></div>
+</header>
+
+<main>
+  <aside id="aside">
+    <section class="panel">
+      <h2>내 사용 패턴</h2>
+      <div class="field">
+        <label for="needData">한 달 데이터 사용량</label>
+        <div class="row"><input type="range" id="needDataRange" min="0" max="150" step="1"><input type="number" id="needData" min="0" step="0.5" style="width:80px"> GB</div>
+      </div>
+      <div class="field">
+        <label for="qosOk">데이터 다 쓴 뒤 속도로도 괜찮다면</label>
+        <select id="qosOk">
+          <option value="0">아니요, 기본 제공량 안에서 충분해야 함</option>
+          <option value="1">1Mbps 이상이면 무제한으로 봐도 됨</option>
+          <option value="3">3Mbps 이상이면 무제한으로 봐도 됨</option>
+          <option value="5">5Mbps 이상이면 무제한으로 봐도 됨</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="voiceNeed">통화</label>
+        <select id="voiceNeed">
+          <option value="any">상관없음</option>
+          <option value="100">100분 이상</option>
+          <option value="200">200분 이상</option>
+          <option value="300">300분 이상</option>
+          <option value="unlimited">무제한(기본제공) 필요</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="need5g"> 5G 요금제만 (통합요금제 포함)</label>
+    </section>
+
+    <section class="panel">
+      <h2>비교 범위</h2>
+      <div class="field"><span class="lbl">통신망</span><div class="chips" id="netChips"></div></div>
+      <div class="field"><span class="lbl">사업자</span><div class="chips" id="typeChips"></div></div>
+      <div class="field"><span class="lbl">가입 채널</span><div class="chips" id="channelChips"></div></div>
+      <div class="field"><label for="search">검색</label><input type="text" id="search" placeholder="요금제·통신사 이름"></div>
+    </section>
+
+    <section class="panel">
+      <h2>계산 기준</h2>
+      <div class="field">
+        <label for="months">비교 기간 (이 기간 동안 쓴다고 보고 총액을 나눔)</label>
+        <select id="months"><option value="6">6개월</option><option value="12">12개월</option><option value="24">24개월</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="selective"> 통신3사 선택약정 25% 할인 적용 <span class="muted">(에어·요고·너겟 같은 무약정 온라인 요금제는 제외)</span></label>
+      <div class="field">
+        <span class="lbl">통신3사 결합할인 (월, 원)</span>
+        <div class="grid2" style="grid-template-columns:repeat(3,1fr)">
+          <div><label class="hint" for="bSKT">SKT</label><input type="number" id="bSKT" min="0" step="1000"></div>
+          <div><label class="hint" for="bKT">KT</label><input type="number" id="bKT" min="0" step="1000"></div>
+          <div><label class="hint" for="bLGU">LG U+</label><input type="number" id="bLGU" min="0" step="1000"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pointPct">포인트·상품권 체감 가치</label>
+        <div class="row"><input type="range" id="pointPctRange" min="0" max="100" step="10"><input type="number" id="pointPct" min="0" max="100" style="width:70px"> %</div>
+        <div class="hint">현금처럼 다 쓴다면 100%, 잘 안 쓰게 되면 낮추세요.</div>
+      </div>
+      <label class="check"><input type="checkbox" id="includeConditional"> 조건부 혜택도 포함 <span class="muted">(다이렉트샵 7%, 편의점 할인, '최대' 표기 등)</span></label>
+      <label class="check"><input type="checkbox" id="hideUnknown"> 프로모션 뒤 정상가를 모르는 요금제 숨기기</label>
+      <button class="btn small" id="btnReset">기본값으로</button>
+    </section>
+  </aside>
+
+  <section>
+    <div class="summary" id="summary"></div>
+    <div class="list" id="list"></div>
+    <div class="more" id="more"></div>
+  </section>
+</main>
+
+<!-- 데이터 불러오기 미리보기 -->
+<dialog id="dlgImport">
+  <div class="dlg-head"><h3>데이터 불러오기</h3><button class="btn small" data-close>닫기</button></div>
+  <div class="dlg-body" id="importBody"></div>
+  <div class="dlg-foot">
+    <select id="importMode" style="width:auto">
+      <option value="merge">출처별 합치기 (파일에 있는 출처만 교체)</option>
+      <option value="replace">전체 교체</option>
+    </select>
+    <button class="btn" data-close>취소</button>
+    <button class="btn primary" id="btnApplyImport">적용</button>
+  </div>
+</dialog>
+
+<!-- 직접 추가 -->
+<dialog id="dlgAdd">
+  <form method="dialog" id="addForm">
+    <div class="dlg-head"><h3>요금제 직접 추가</h3><button class="btn small" type="button" data-close>닫기</button></div>
+    <div class="dlg-body">
+      <p class="muted" style="margin-top:0">토스·카카오페이처럼 앱에서만 보이는 요금제를 직접 넣어 같이 비교할 수 있어요. 이 PC의 브라우저에만 저장돼요.</p>
+      <div class="grid2">
+        <div class="field"><label>요금제 이름 *</label><input type="text" name="name" required></div>
+        <div class="field"><label>통신사(브랜드)</label><input type="text" name="carrier" placeholder="예: 토스모바일"></div>
+        <div class="field"><label>가입 채널</label><select name="channel"><option>토스</option><option>카카오페이</option><option>모요</option><option>알뜰폰허브</option><option>통신사 공식</option><option>기타</option></select></div>
+        <div class="field"><label>통신망 *</label><select name="network"><option>SKT</option><option>KT</option><option selected>LGU+</option></select></div>
+        <div class="field"><label>사업자</label><select name="carrierType"><option value="MVNO">알뜰폰</option><option value="MNO">통신3사</option></select></div>
+        <div class="field"><label>세대</label><select name="gen"><option>LTE</option><option>5G</option><option>5G/LTE 통합</option></select></div>
+        <div class="field"><label>프로모션 월요금 (원)</label><input type="number" name="promoPrice" min="0"></div>
+        <div class="field"><label>프로모션 기간 (개월)</label><input type="number" name="promoMonths" min="0"></div>
+        <div class="field"><label>정상(이후) 월요금 (원) *</label><input type="number" name="price" min="0" required></div>
+        <div class="field"><label>기본 데이터 (GB, 무제한은 비움+체크)</label><input type="number" name="dataGB" min="0" step="0.1"></div>
+        <div class="field"><label>매일 추가 데이터 (GB)</label><input type="number" name="dailyGB" min="0" step="0.1"></div>
+        <div class="field"><label>소진 후 속도 (Mbps)</label><input type="number" name="qosMbps" min="0" step="0.1"></div>
+        <div class="field"><label>통화 (분, 무제한은 비움)</label><input type="number" name="voice" min="0"></div>
+        <div class="field"><label>혜택 총액 (원)</label><input type="number" name="benefitValue" min="0"></div>
+        <div class="field" style="grid-column:1/-1"><label>혜택 설명</label><input type="text" name="benefitLabel" placeholder="예: 포인트 매달 5천원 6개월"></div>
+        <div class="field" style="grid-column:1/-1"><label>링크</label><input type="text" name="url" placeholder="https://"></div>
+      </div>
+      <label class="check"><input type="checkbox" name="dataUnlimited"> 데이터 완전 무제한</label>
+    </div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="submit" value="ok">추가</button></div>
+  </form>
+</dialog>
+
+<!-- 채널 혜택 -->
+<dialog id="dlgChannel">
+  <div class="dlg-head"><h3>채널 혜택</h3><button class="btn small" data-close>닫기</button></div>
+  <div class="dlg-body">
+    <p class="muted" style="margin-top:0">특정 앱·사이트를 거쳐 가입할 때 추가로 받는 혜택이에요. 켜면 그 채널로 등록된 요금제(직접 추가한 요금제 포함)에 더해져요. 금액은 앱에서 확인한 값으로 고칠 수 있어요.</p>
+    <div id="channelList"></div>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" data-close>완료</button></div>
+</dialog>
+
+<!-- 자동 업데이트 안내 -->
+<dialog id="dlgHelp">
+  <div class="dlg-head"><h3>자동 업데이트와 폰에서 보기</h3><button class="btn small" data-close>닫기</button></div>
+  <div class="dlg-body">
+    <h4 style="margin:0 0 4px">방법 1 · 내 PC 자동 수집기</h4>
+    <ol class="steps">
+      <li>처음 한 번: <span class="mono">setup.bat</span> 실행 (파이썬 패키지와 브라우저 설치)</li>
+      <li>지금 바로 수집: <span class="mono">run_collect.bat</span> 실행 → 이 화면 새로고침</li>
+      <li>자동 수집 켜기: <span class="mono">schedule_on.bat</span> — PC를 켜고 로그인하면 바로, 켜 두면 1시간마다 확인해서 마지막 수집 뒤 20시간이 지났을 때만 수집해요 (하루 1번 정도).</li>
+      <li>자동 수집 끄기: <span class="mono">schedule_off.bat</span></li>
+    </ol>
+    <p class="muted">수집 대상과 페이지 수는 <span class="mono">collector/config.json</span>에서 켜고 끌 수 있어요. 수집이 실패한 사이트는 이전 데이터를 그대로 유지해요.</p>
+    <h4 style="margin:14px 0 4px">방법 2 · Claude 정기 작업</h4>
+    <ol class="steps">
+      <li>매주 월요일 아침 Claude가 최신 요금제·혜택을 조사해 <span class="mono">plans.json</span>과 변경 요약을 보내드려요.</li>
+      <li>받은 파일을 위의 <b>데이터 불러오기</b>로 열면 바뀐 점이 표시되고 반영돼요.</li>
+      <li>켜기/끄기: Claude에게 "요금제 정기 업데이트 꺼줘 / 켜줘"라고 말하거나, Claude 앱의 예약 작업 설정에서 바꿀 수 있어요.</li>
+    </ol>
+    <h4 style="margin:14px 0 4px">스마트폰에서 보기</h4>
+    <ol class="steps">
+      <li>PC에서 <span class="mono">phone_setup.bat</span>을 한 번 실행하면 이 화면이 내 GitHub 페이지 주소로 올라가요. 그 뒤로는 PC 수집기가 수집할 때마다 새 데이터를 자동으로 올려요.</li>
+      <li>폰에서 그 주소를 열고 <b>홈 화면에 추가</b> (아이폰: Safari 공유 버튼 → 홈 화면에 추가 / 안드로이드: Chrome 메뉴 → 홈 화면에 추가 또는 앱 설치).</li>
+      <li>한 번 열어 두면 인터넷이 안 될 때도 마지막 데이터로 열려요. 조건 설정·직접 추가한 요금제·채널 혜택은 기기마다 따로 저장돼요.</li>
+    </ol>
+    <div id="appStatus" class="muted"></div>
+    <h4 style="margin:14px 0 4px">데이터 상태</h4>
+    <div id="sourceStatus"></div>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" data-close>확인</button></div>
+</dialog>
+
+<script src="data/plans.js"></script>
+<script>
+(function () {
+  'use strict';
+  // ---------- 저장소 (브라우저 저장이 막혀 있어도 동작) ----------
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('mpc.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('mpc.' + k, JSON.stringify(v)); } catch (e) { /* 저장 불가 */ } },
+    del(k) { try { localStorage.removeItem('mpc.' + k); } catch (e) {} }
+  };
+  const $ = (s) => document.querySelector(s);
+  const won = (n) => (n == null || isNaN(n)) ? '-' : Math.round(n).toLocaleString('ko-KR') + '원';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const NETS = ['SKT', 'KT', 'LGU+'];
+  const NET_LABEL = { 'SKT': 'SKT', 'KT': 'KT', 'LGU+': 'LG U+' };
+  const SOURCE_LABEL = { skt: 'SKT 공식', sktair: 'SKT 에어', kt: 'KT 공식', yogo: 'KT 요고', lguplus: 'LG U+ 공식', nerget: 'LG U+ 너겟', moyo: '모요', mvnohub: '알뜰폰허브', umobile: 'U+유모바일 공식', toss: '토스', kakaopay: '카카오페이', manual: '직접 추가' };
+  const GEN_LABEL = { 'seed': '기본 데이터', 'pc-collector': 'PC 수집기', 'claude-weekly': 'Claude 정기 작업', 'merged': '합친 데이터' };
+
+  const DEFAULTS = {
+    needData: 15, qosOk: 0, voiceNeed: 'any', need5g: false,
+    nets: NETS.slice(), types: ['MNO', 'MVNO'], channels: null, search: '',
+    months: 24, selective: true, bundle: { 'SKT': 0, 'KT': 0, 'LGU+': 0 }, pointPct: 100,
+    includeConditional: false, hideUnknown: false, sort: 'eff'
+  };
+  let S = Object.assign({}, DEFAULTS, LS.get('settings', {}));
+  S.bundle = Object.assign({}, DEFAULTS.bundle, S.bundle || {});
+
+  // ---------- 데이터 ----------
+  function validData(d) { return d && Array.isArray(d.plans); }
+  // 출처별로 더 최근에 확인된 데이터를 고른다 (PC 수집기 파일 ↔ 불러온 Claude 파일)
+  function srcDate(d, s) {
+    const meta = (d.sources || {})[s] || {};
+    if (meta.ok === false) return '';
+    return meta.checkedAt || ((d.plans.find((p) => p.source === s) || {}).checkedAt) || '';
+  }
+  function mergeFresh(base, other) {
+    const inBase = new Set(base.plans.map((p) => p.source));
+    const take = Array.from(new Set(other.plans.map((p) => p.source)))
+      .filter((s) => !inBase.has(s) || srcDate(other, s) > srcDate(base, s));
+    if (!take.length) return base;
+    const T = new Set(take);
+    return Object.assign({}, base, {
+      plans: base.plans.filter((p) => !T.has(p.source)).concat(other.plans.filter((p) => T.has(p.source))),
+      sources: Object.assign({}, base.sources || {}, Object.fromEntries(take.map((s) => [s, (other.sources || {})[s] || { ok: true, checkedAt: srcDate(other, s) }]))),
+      channelBenefits: (base.channelBenefits && base.channelBenefits.length) ? base.channelBenefits : (other.channelBenefits || []),
+      generator: 'merged'
+    });
+  }
+  const fileData = validData(window.PLAN_DATA) ? window.PLAN_DATA : null;
+  const imported = validData(LS.get('importedData', null)) ? LS.get('importedData', null) : null;
+  let DATA;
+  if (fileData && imported) {
+    DATA = (imported.updatedAt || '') > (fileData.updatedAt || '') ? mergeFresh(imported, fileData) : mergeFresh(fileData, imported);
+  } else DATA = fileData || imported || { schema: 1, updatedAt: null, generator: 'none', plans: [], channelBenefits: [] };
+  DATA.channelBenefits = DATA.channelBenefits || [];
+
+  let manualPlans = LS.get('manualPlans', []);
+  let cbOverrides = LS.get('channelBenefitOverrides', {}); // id -> {enabled, valueKRW}
+
+  function allPlans() { return DATA.plans.concat(manualPlans); }
+  function channelsOf(plans) { return Array.from(new Set(plans.map((p) => p.channel || SOURCE_LABEL[p.source] || '기타'))); }
+
+  // ---------- 계산 ----------
+  function effData(p) {
+    if (p.dataUnlimited) return Infinity;
+    let d = Number(p.dataGB) || 0;
+    if (p.dailyGB) d += Number(p.dailyGB) * 30;
+    return d;
+  }
+  function voiceOk(p, need) {
+    if (need === 'any') return true;
+    const v = p.voice;
+    if (v == null) return true; // 미확인은 통과시키고 표시
+    if (v === '무제한' || v === '기본제공') return true;
+    if (need === 'unlimited') return false;
+    return Number(v) >= Number(need);
+  }
+  function activeChannelBenefits(p) {
+    const ch = p.channel;
+    return DATA.channelBenefits.filter((cb) => {
+      const o = cbOverrides[cb.id] || {};
+      return o.enabled && cb.channel === ch;
+    }).map((cb) => Object.assign({}, cb, { valueKRW: (cbOverrides[cb.id] || {}).valueKRW ?? cb.valueKRW }));
+  }
+  function calc(p) {
+    const H = Number(S.months);
+    const lines = [];
+    const unknownRegular = (p.price == null) && p.promoMonths && H > p.promoMonths;
+    const regular = p.price != null ? Number(p.price) : Number(p.promoPrice) || 0;
+    const promoM = (p.promoMonths && p.promoPrice != null) ? Math.min(Number(p.promoMonths), H) : 0;
+    let base = 0;
+    if (promoM) { base += Number(p.promoPrice) * promoM; lines.push([`프로모션 ${won(p.promoPrice)} × ${promoM}개월`, Number(p.promoPrice) * promoM]); }
+    if (H - promoM > 0) {
+      base += regular * (H - promoM);
+      lines.push([`${promoM ? '이후 ' : ''}월 ${won(regular)} × ${H - promoM}개월${unknownRegular ? ' (정상가 미확인 → 프로모션가로 가정)' : ''}`, regular * (H - promoM)]);
+    }
+    let pct = 0;
+    const isMNO = p.carrierType === 'MNO';
+    if (isMNO && p.selectiveDiscount && S.selective) pct += 25;
+    let benefit = 0, cond = 0;
+    const benefitLines = [];
+    (p.benefits || []).forEach((b) => {
+      if (b.conditional && !S.includeConditional) { cond++; return; }
+      if (b.kind === 'monthlyPct') { pct += Number(b.pct ?? b.value) || 0; benefitLines.push([b.label, null]); return; }
+      let v = 0;
+      if (b.monthly != null) v = Number(b.monthly) * (b.months == null ? H : Math.min(Number(b.months), H));
+      else v = Number(b.valueKRW) || 0;
+      if (v > 0) { const vv = v * S.pointPct / 100; benefit += vv; benefitLines.push([b.label, -vv]); }
+    });
+    activeChannelBenefits(p).forEach((cb) => {
+      const vv = (Number(cb.valueKRW) || 0) * S.pointPct / 100;
+      if (vv > 0) { benefit += vv; benefitLines.push([`[채널] ${cb.label}`, -vv]); }
+    });
+    const pctDisc = base * pct / 100;
+    if (pctDisc) lines.push([`요금할인 ${pct}%${isMNO && p.selectiveDiscount && S.selective ? ' (선택약정 25% 포함)' : ''}`, -pctDisc]);
+    let bundle = 0;
+    const canBundle = isMNO && p.bundleEligible !== false;
+    if (canBundle) { const m = Number(S.bundle[p.network]) || 0; if (m) { bundle = m * H; lines.push([`결합할인 월 ${won(m)} × ${H}개월`, -bundle]); } }
+    benefitLines.forEach((l) => lines.push(l));
+    const total = Math.max(0, base - pctDisc - bundle - benefit);
+    return { total, avg: total / H, base, benefit, pctDisc, bundle, lines, unknownRegular, condSkipped: cond,
+      firstMonth: (promoM ? Number(p.promoPrice) : regular) * (1 - pct / 100) - (canBundle ? (Number(S.bundle[p.network]) || 0) : 0),
+      afterPromo: regular * (1 - pct / 100) - (canBundle ? (Number(S.bundle[p.network]) || 0) : 0) };
+  }
+
+  // ---------- 필터 ----------
+  function passes(p) {
+    if (!S.nets.includes(p.network)) return false;
+    const t = p.carrierType || 'MVNO';
+    if (!S.types.includes(t)) return false;
+    const ch = p.channel || SOURCE_LABEL[p.source] || '기타';
+    if (S.channels && !S.channels.includes(ch)) return false;
+    const need = Number(S.needData) || 0;
+    const d = effData(p);
+    const qosPass = S.qosOk > 0 && p.qosMbps != null && Number(p.qosMbps) >= S.qosOk;
+    if (d < need && !qosPass) return false;
+    if (!voiceOk(p, S.voiceNeed)) return false;
+    if (S.need5g && !(p.gen || '').includes('5G')) return false;
+    if (S.search) {
+      const q = S.search.toLowerCase();
+      if (!((p.name || '') + ' ' + (p.carrier || '') + ' ' + ch).toLowerCase().includes(q)) return false;
+    }
+    if (S.hideUnknown && p.price == null && p.promoMonths && Number(S.months) > p.promoMonths) return false;
+    return true;
+  }
+
+  // ---------- 화면 ----------
+  let shown = 60;
+  function dataText(p) {
+    if (p.dataUnlimited) return '데이터 완전 무제한';
+    let s = p.dataGB != null ? (Number(p.dataGB) === 0 ? '데이터 미제공' : `${p.dataGB}GB`) : (p.dailyGB ? '' : '데이터 미확인');
+    if (p.dailyGB) s += `${s ? ' + ' : ''}매일 ${p.dailyGB}GB`;
+    if (p.qosMbps) s += ` + ${p.qosMbps < 1 ? Math.round(p.qosMbps * 1000) + 'Kbps' : p.qosMbps + 'Mbps'}`;
+    return s;
+  }
+  function voiceText(p) {
+    const v = p.voice == null ? '통화 확인필요' : (v2n(p.voice) === 0 ? '통화 미제공' : (isNaN(v2n(p.voice)) ? `통화 ${p.voice}` : `통화 ${p.voice}분`));
+    const s = p.sms == null ? '' : (v2n(p.sms) === 0 ? ' · 문자 미제공' : (isNaN(v2n(p.sms)) ? ` · 문자 ${p.sms}` : ` · 문자 ${p.sms}건`));
+    return v + s;
+  }
+  function v2n(v) { return typeof v === 'number' ? v : Number(v); }
+  function netClass(n) { return n === 'LGU+' ? 'LGUp' : n; }
+  function daysAgo(iso) { if (!iso) return null; const t = Date.parse(iso.length <= 10 ? iso + 'T00:00:00+09:00' : iso); return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000); }
+
+  function render() {
+    const plans = allPlans();
+    const all = plans.filter(passes).map((p) => ({ p, c: calc(p) }));
+    // 프로모션 뒤 정상가를 모르면 총액을 믿을 수 없으니 순위에서 빼고 아래에 따로 보여줌
+    const rows = all.filter((r) => !r.c.unknownRegular);
+    const unknownRows = all.filter((r) => r.c.unknownRegular);
+    const sorters = {
+      eff: (a, b) => a.c.avg - b.c.avg,
+      after: (a, b) => a.c.afterPromo - b.c.afterPromo,
+      first: (a, b) => a.c.firstMonth - b.c.firstMonth,
+      data: (a, b) => effData(b.p) - effData(a.p) || a.c.avg - b.c.avg
+    };
+    rows.sort(sorters[S.sort] || sorters.eff);
+    const best = rows[0];
+    $('#summary').innerHTML = `
+      <div><strong>조건에 맞는 요금제 ${rows.length.toLocaleString()}개</strong>
+        <span class="muted"> / 전체 ${plans.length.toLocaleString()}개 · ${S.months}개월 기준${unknownRows.length ? ` · 정상가 미확인 ${unknownRows.length}개는 맨 아래` : ''}</span>
+        ${best ? `<div class="muted" style="font-size:13px">가장 저렴: <b style="color:var(--ink)">${esc(best.p.name)}</b> (${esc(best.p.carrier || '')}) 실제 월평균 ${won(best.c.avg)}</div>` : ''}</div>
+      <div class="row" style="width:auto"><label for="sort" class="muted" style="white-space:nowrap">정렬</label>
+        <select id="sort" style="width:auto">
+          <option value="eff">혜택 포함 월평균 낮은 순</option>
+          <option value="after">프로모션 끝난 뒤 월요금 낮은 순</option>
+          <option value="first">첫 달 요금 낮은 순</option>
+          <option value="data">데이터 많은 순</option>
+        </select></div>`;
+    $('#sort').value = S.sort;
+    $('#sort').onchange = (e) => { S.sort = e.target.value; save(); render(); };
+
+    const unknownHTML = unknownRows.length ? `
+      <div class="muted" style="margin:18px 0 6px"><b style="color:var(--ink)">순위에서 뺀 요금제 ${unknownRows.length}개</b> · 프로모션이 끝난 뒤 정상가를 몰라서 ${S.months}개월 총액을 계산할 수 없어요.
+      앱에서 정상가를 확인해 <b>요금제 직접 추가</b>로 넣으면 순위에 들어가요.</div>
+      ${unknownRows.sort((a, b) => (a.p.promoPrice || 0) - (b.p.promoPrice || 0)).map((r) => itemHTML(r, null)).join('')}` : '';
+    if (!rows.length) {
+      $('#list').innerHTML = `<div class="empty">조건에 맞는 요금제가 없어요. 데이터 사용량이나 통신망·채널 조건을 넓혀 보세요.</div>` + unknownHTML;
+      $('#more').innerHTML = ''; return;
+    }
+    $('#list').innerHTML = rows.slice(0, shown).map((r, i) => itemHTML(r, i)).join('') + (rows.length > shown ? '' : unknownHTML);
+    $('#more').innerHTML = rows.length > shown ? `<button class="btn" id="btnMore">${Math.min(60, rows.length - shown)}개 더 보기 (남은 ${rows.length - shown}개)</button>` : '';
+    const bm = $('#btnMore'); if (bm) bm.onclick = () => { shown += 60; render(); };
+  }
+
+  function shortPrice(p) {
+    if (p.promoMonths && p.promoPrice != null) return `월 ${won(p.promoPrice)} (${p.promoMonths}개월) → ${p.price == null ? '이후 정상가 미확인' : won(p.price)}`;
+    return p.price == null ? '월 요금 미확인' : `월 ${won(p.price)}`;
+  }
+
+  function itemHTML(r, i) {
+    const p = r.p, c = r.c;
+    const ch = p.channel || SOURCE_LABEL[p.source] || '기타';
+    const tags = [];
+    if (p.carrierType === 'MNO') tags.push(p.selectiveDiscount === false ? '<span class="tag">통신3사 온라인·무약정</span>' : '<span class="tag">통신3사</span>');
+    if ((p.gen || '').includes('5G')) tags.push(`<span class="tag">${esc(p.gen)}</span>`); else if (p.gen) tags.push(`<span class="tag">${esc(p.gen)}</span>`);
+    if (p.source === 'manual') tags.push('<span class="tag manual">직접 추가</span>');
+    if (c.unknownRegular) tags.push('<span class="tag warn">정상가 미확인</span>');
+    const age = daysAgo(p.checkedAt);
+    if (age != null && age > 45) tags.push(`<span class="tag warn">${age}일 전 확인</span>`);
+    if (p.voice == null && S.voiceNeed !== 'any') tags.push('<span class="tag warn">통화 확인필요</span>');
+    const benefitsShown = (p.benefits || []).filter((b) => b.kind !== 'monthlyPct' || S.includeConditional);
+    const bTag = benefitsShown.length ? `<span class="tag benefit">혜택 ${benefitsShown.length}</span>` : '';
+    const priceHTML = p.promoMonths && p.promoPrice != null
+      ? `<div><b>${won(p.promoPrice)}</b> <span class="sub">${p.promoMonths}개월</span></div><div class="sub">이후 ${p.price == null ? '정상가 미확인' : won(p.price)}</div>`
+      : `<div><b>${won(p.price)}</b> <span class="sub">/월</span></div>${p.carrierType === 'MNO' && p.selectiveDiscount && S.selective ? `<div class="sub">선택약정 시 ${won(p.price * 0.75)}</div>` : ''}`;
+    const detailLines = c.lines.map((l) => `<tr><td>${esc(l[0])}</td><td class="num">${l[1] == null ? '<span class="muted">요율에 반영</span>' : (l[1] < 0 ? '−' + won(-l[1]) : won(l[1]))}</td></tr>`).join('');
+    const skipped = c.condSkipped ? `<div class="muted">조건부 혜택 ${c.condSkipped}개는 계산에서 빠졌어요 (왼쪽 '조건부 혜택도 포함'으로 넣을 수 있어요).</div>` : '';
+    const allBenefits = (p.benefits || []).map((b) => `<li>${esc(b.label)}${b.conditional ? ' <span class="tag warn">조건부</span>' : ''}</li>`).join('');
+    return `<article class="item" data-id="${esc(p.id)}">
+      <div class="item-main">
+        <div class="rank ${i != null && i < 3 ? 'top' : ''}">${i == null ? '–' : i + 1}</div>
+        <div>
+          <div class="pname">${esc(p.name)}</div>
+          <div class="mspec">${esc(dataText(p))} · ${esc(voiceText(p))}<br><span class="sub">${esc(shortPrice(p))}</span></div>
+          <div class="pmeta"><span class="net ${netClass(p.network)}">${esc(NET_LABEL[p.network] || p.network)}망</span>${esc(p.carrier || '')} · ${esc(ch)} ${tags.join(' ')} ${bTag}</div>
+        </div>
+        <div class="spec">${esc(dataText(p))}<div class="sub">${esc(voiceText(p))}</div></div>
+        <div class="price">${priceHTML}</div>
+        <div class="eff">${c.unknownRegular
+          ? `<div class="big" style="color:var(--sub)">계산 불가</div><div class="sub">정상가 확인 필요</div>`
+          : `<div class="big">${won(c.avg)}</div><div class="sub">혜택 포함 월평균</div>`}</div>
+      </div>
+      <div class="detail">
+        <table>${detailLines}<tr class="total"><td>${S.months}개월 실제 부담</td><td class="num">${won(c.total)}</td></tr></table>
+        ${skipped}
+        ${allBenefits ? `<div><b>혜택</b><ul style="margin:4px 0 8px;padding-left:18px">${allBenefits}</ul></div>` : ''}
+        ${p.note ? `<div class="muted">참고: ${esc(p.note)}</div>` : ''}
+        <div class="muted" style="margin-top:6px">출처: ${esc(SOURCE_LABEL[p.source] || p.source)} · 확인일 ${esc(p.checkedAt || '-')}
+          ${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">원문 보기</a>` : ''}
+          ${p.source === 'manual' ? ` · <button class="btn small" data-del="${esc(p.id)}">삭제</button>` : ''}</div>
+      </div>
+    </article>`;
+  }
+
+  $('#list').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) { manualPlans = manualPlans.filter((m) => m.id !== del.dataset.del); LS.set('manualPlans', manualPlans); render(); return; }
+    if (e.target.closest('a')) return;
+    const main = e.target.closest('.item-main');
+    if (main) main.parentElement.classList.toggle('open');
+  });
+
+  // ---------- 상태 표시 ----------
+  function renderStatus() {
+    const age = daysAgo(DATA.updatedAt);
+    const when = DATA.updatedAt ? new Date(DATA.updatedAt).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) : '없음';
+    const gen = GEN_LABEL[DATA.generator] || DATA.generator || '';
+    const stale = age != null && age >= 7 ? `<span class="pill warn">${age}일 지난 데이터 · 업데이트 권장</span>` : (age != null ? '<span class="pill good">최신</span>' : '');
+    $('#status').innerHTML = `<span>데이터 기준 ${esc(when)}</span><span class="pill">${esc(gen)}</span>${stale}<span class="muted">요금제 ${DATA.plans.length}개${manualPlans.length ? ` + 직접 추가 ${manualPlans.length}개` : ''}</span>`;
+    renderNet();
+    const src = DATA.sources || {};
+    $('#sourceStatus').innerHTML = Object.keys(src).length ? `<table style="border-collapse:collapse;font-size:13px">${Object.entries(src).map(([k, v]) =>
+      `<tr><td style="padding:2px 12px 2px 0">${esc(SOURCE_LABEL[k] || k)}</td><td style="padding:2px 12px 2px 0">${v.ok ? '<span class="pill good">정상</span>' : '<span class="pill warn">실패·이전 데이터 유지</span>'}</td><td class="muted">${v.count ?? '-'}개 · ${esc(v.checkedAt || '')}${v.error ? ' · ' + esc(v.error) : ''}</td></tr>`).join('')}</table>` : '<span class="muted">출처 정보 없음</span>';
+  }
+
+  // ---------- 변경점 (지난번 본 데이터와 비교) ----------
+  function snapshot(d) {
+    const m = {};
+    d.plans.forEach((p) => { m[p.id] = [p.price, p.promoPrice, p.promoMonths, p.name, (p.benefits || []).map((b) => b.label).join('|')]; });
+    return { updatedAt: d.updatedAt, plans: m };
+  }
+  function diff(oldSnap, newData) {
+    const res = { added: [], removed: [], changed: [] };
+    const oldP = (oldSnap && oldSnap.plans) || {};
+    const newMap = {};
+    newData.plans.forEach((p) => { newMap[p.id] = p; });
+    newData.plans.forEach((p) => {
+      const o = oldP[p.id];
+      if (!o) { res.added.push(p); return; }
+      const what = [];
+      if (o[0] !== p.price) what.push(`정상가 ${won(o[0])} → ${won(p.price)}`);
+      if (o[1] !== p.promoPrice || o[2] !== p.promoMonths) what.push(`프로모션 ${o[1] == null ? '없음' : won(o[1]) + '/' + o[2] + '개월'} → ${p.promoPrice == null ? '없음' : won(p.promoPrice) + '/' + p.promoMonths + '개월'}`);
+      if ((o[4] || '') !== (p.benefits || []).map((b) => b.label).join('|')) what.push('혜택 변경');
+      if (what.length) res.changed.push({ p, what });
+    });
+    Object.keys(oldP).forEach((id) => { if (!newMap[id]) res.removed.push({ id, name: oldP[id][3] }); });
+    return res;
+  }
+  function diffHTML(d) {
+    const li = [];
+    d.changed.slice(0, 80).forEach((c) => li.push(`<li>변경 · ${esc(c.p.name)} (${esc(c.p.carrier || '')}): ${esc(c.what.join(', '))}</li>`));
+    d.added.slice(0, 80).forEach((p) => li.push(`<li>신규 · ${esc(p.name)} (${esc(p.carrier || '')}) ${p.promoPrice != null ? won(p.promoPrice) + ' → ' : ''}${won(p.price)}</li>`));
+    d.removed.slice(0, 80).forEach((r) => li.push(`<li>사라짐 · ${esc(r.name || r.id)}</li>`));
+    return `<ul style="margin:0;padding-left:18px">${li.join('') || '<li>변경 없음</li>'}</ul>`;
+  }
+  function showDiffBanner() {
+    const last = LS.get('lastSeen', null);
+    if (!last) { LS.set('lastSeen', snapshot(DATA)); return; }
+    if ((DATA.updatedAt || '') <= (last.updatedAt || '')) return;
+    const d = diff(last, DATA);
+    const n = d.added.length + d.removed.length + d.changed.length;
+    const b = $('#diffBanner');
+    b.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div><b>지난번 확인 이후 바뀐 점</b> · 신규 ${d.added.length} · 가격/혜택 변경 ${d.changed.length} · 사라짐 ${d.removed.length}</div>
+        <div class="row" style="width:auto">${n ? '<button class="btn small" id="btnDiffOpen">자세히</button>' : ''}<button class="btn small" id="btnDiffOk">확인함</button></div>
+      </div><div class="diff-list">${diffHTML(d)}</div>`;
+    b.classList.add('show');
+    const o = $('#btnDiffOpen'); if (o) o.onclick = () => b.classList.toggle('open');
+    $('#btnDiffOk').onclick = () => { LS.set('lastSeen', snapshot(DATA)); b.classList.remove('show', 'open'); };
+  }
+
+  // ---------- 조건 패널 ----------
+  function chipGroup(el, items, selected, onChange) {
+    el.innerHTML = items.map(([val, label]) => `<label class="chip ${selected.includes(val) ? 'on' : ''}"><input type="checkbox" value="${esc(val)}" ${selected.includes(val) ? 'checked' : ''}>${esc(label)}</label>`).join('');
+    el.onchange = () => {
+      const vals = Array.from(el.querySelectorAll('input:checked')).map((i) => i.value);
+      el.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked));
+      onChange(vals);
+    };
+  }
+  function bindPanel() {
+    const bindNum = (id, key, rangeId) => {
+      const el = $('#' + id); el.value = S[key];
+      const r = rangeId ? $('#' + rangeId) : null; if (r) r.value = S[key];
+      const upd = (v) => { S[key] = Number(v) || 0; el.value = S[key]; if (r) r.value = S[key]; shown = 60; save(); render(); };
+      el.oninput = () => upd(el.value); if (r) r.oninput = () => upd(r.value);
+    };
+    bindNum('needData', 'needData', 'needDataRange');
+    bindNum('pointPct', 'pointPct', 'pointPctRange');
+    const bindSel = (id, key, num) => { const el = $('#' + id); el.value = String(S[key]); el.onchange = () => { S[key] = num ? Number(el.value) : el.value; shown = 60; save(); render(); }; };
+    bindSel('qosOk', 'qosOk', true); bindSel('voiceNeed', 'voiceNeed'); bindSel('months', 'months', true);
+    const bindChk = (id, key) => { const el = $('#' + id); el.checked = !!S[key]; el.onchange = () => { S[key] = el.checked; shown = 60; save(); render(); }; };
+    bindChk('need5g', 'need5g'); bindChk('selective', 'selective'); bindChk('includeConditional', 'includeConditional'); bindChk('hideUnknown', 'hideUnknown');
+    [['bSKT', 'SKT'], ['bKT', 'KT'], ['bLGU', 'LGU+']].forEach(([id, n]) => { const el = $('#' + id); el.value = S.bundle[n] || ''; el.oninput = () => { S.bundle[n] = Number(el.value) || 0; save(); render(); }; });
+    const se = $('#search'); se.value = S.search; se.oninput = () => { S.search = se.value.trim(); shown = 60; save(); render(); };
+    chipGroup($('#netChips'), NETS.map((n) => [n, NET_LABEL[n]]), S.nets, (v) => { S.nets = v; save(); render(); });
+    chipGroup($('#typeChips'), [['MNO', '통신3사'], ['MVNO', '알뜰폰']], S.types, (v) => { S.types = v; save(); render(); });
+    // 채널: null이면 전체. 새로 생긴 채널(다음 수집에서 추가된 곳)은 자동으로 포함
+    const chs = channelsOf(allPlans());
+    const known = S.knownChannels || chs;
+    const selCh = S.channels == null ? chs : S.channels.filter((c) => chs.includes(c)).concat(chs.filter((c) => !known.includes(c)));
+    S.knownChannels = chs;
+    if (S.channels != null) S.channels = selCh;
+    chipGroup($('#channelChips'), chs.map((c) => [c, c]), selCh, (v) => { S.channels = v.length === chs.length ? null : v; save(); render(); });
+  }
+  function save() { LS.set('settings', S); }
+
+  // ---------- 불러오기 / 내보내기 ----------
+  let pendingImport = null;
+  $('#btnImport').onclick = () => $('#fileInput').click();
+  $('#fileInput').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    let d;
+    try { d = JSON.parse(await f.text()); } catch (err) { alert('JSON 파일을 읽을 수 없어요: ' + err.message); return; }
+    if (!validData(d)) { alert('요금제 데이터 형식이 아니에요 (plans 목록이 없음).'); return; }
+    if (d.manualPlans && Array.isArray(d.manualPlans)) d._manual = d.manualPlans;
+    pendingImport = d;
+    const srcs = Array.from(new Set(d.plans.map((p) => p.source)));
+    // 파일에 들어 있는 출처끼리만 비교 (기본값인 '출처별 합치기' 기준)
+    const dd = diff(snapshot({ plans: DATA.plans.filter((p) => srcs.includes(p.source)) }), d);
+    const cur = (s) => DATA.plans.filter((p) => p.source === s).length;
+    const nw = (s) => d.plans.filter((p) => p.source === s).length;
+    $('#importBody').innerHTML = `
+      <p><b>${esc(f.name)}</b><br>기준 시각: ${esc(d.updatedAt || '-')} · ${esc(GEN_LABEL[d.generator] || d.generator || '')} · 요금제 ${d.plans.length}개</p>
+      <div class="field"><span class="lbl">반영할 출처 (출처별 합치기일 때, 체크한 출처만 이 파일 내용으로 바뀌어요)</span>
+        <div class="chips" id="importSrcs">${srcs.map((s) => `<label class="chip on"><input type="checkbox" value="${esc(s)}" checked>${esc(SOURCE_LABEL[s] || s)} <span class="muted">지금 ${cur(s)} → ${nw(s)}개</span></label>`).join('')}</div>
+        <div class="hint">PC 수집기도 쓰고 있다면, 개수가 크게 줄어드는 출처(예: 모요)는 체크를 빼서 PC 데이터를 유지하세요.</div></div>
+      <p><b>지금 데이터와 비교</b>: 신규 ${dd.added.length} · 변경 ${dd.changed.length} · 사라짐 ${dd.removed.length}</p>
+      <div style="max-height:240px;overflow:auto">${diffHTML(dd)}</div>
+      ${d._manual ? `<p class="muted">직접 추가 요금제 ${d._manual.length}개도 함께 들어 있어요 (적용 시 추가).</p>` : ''}`;
+    $('#importSrcs').onchange = () => $('#importSrcs').querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked));
+    $('#dlgImport').showModal();
+  };
+  $('#btnApplyImport').onclick = () => {
+    if (!pendingImport) return;
+    const d = pendingImport, mode = $('#importMode').value;
+    let next;
+    if (mode === 'replace') next = d;
+    else {
+      const srcs = new Set(Array.from(document.querySelectorAll('#importSrcs input:checked')).map((i) => i.value));
+      if (!srcs.size) { alert('반영할 출처를 하나 이상 골라 주세요.'); return; }
+      d.plans = d.plans.filter((p) => srcs.has(p.source));
+      d.sources = Object.fromEntries(Object.entries(d.sources || {}).filter(([k]) => srcs.has(k)));
+      next = Object.assign({}, DATA, {
+        plans: DATA.plans.filter((p) => !srcs.has(p.source)).concat(d.plans),
+        updatedAt: (d.updatedAt || '') > (DATA.updatedAt || '') ? d.updatedAt : DATA.updatedAt,
+        generator: d.generator === DATA.generator ? d.generator : 'merged',
+        sources: Object.assign({}, DATA.sources || {}, d.sources || {}),
+        channelBenefits: (d.channelBenefits && d.channelBenefits.length) ? d.channelBenefits : DATA.channelBenefits
+      });
+    }
+    if (d._manual) { const ids = new Set(manualPlans.map((m) => m.id)); d._manual.forEach((m) => { if (!ids.has(m.id)) manualPlans.push(m); }); LS.set('manualPlans', manualPlans); }
+    delete next._manual; delete next.manualPlans;
+    LS.set('lastSeen', snapshot(DATA));
+    DATA = next; DATA.channelBenefits = DATA.channelBenefits || [];
+    LS.set('importedData', DATA);
+    pendingImport = null; $('#dlgImport').close();
+    refreshAll(); showDiffBanner();
+  };
+  $('#btnExport').onclick = () => {
+    const out = Object.assign({}, DATA, { manualPlans });
+    const blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'plans-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  // ---------- 직접 추가 ----------
+  $('#btnAdd').onclick = () => { $('#addForm').reset(); $('#dlgAdd').showModal(); };
+  $('#addForm').addEventListener('submit', (e) => {
+    const fd = new FormData(e.target);
+    const n = (k) => { const v = fd.get(k); return v === '' || v == null ? null : Number(v); };
+    const voice = n('voice');
+    const p = {
+      id: 'manual-' + Date.now(), source: 'manual', channel: fd.get('channel'), carrier: fd.get('carrier') || '직접 입력',
+      carrierType: fd.get('carrierType'), network: fd.get('network'), gen: fd.get('gen'), name: fd.get('name'),
+      price: n('price'), promoPrice: n('promoMonths') ? n('promoPrice') : null, promoMonths: n('promoMonths') || null,
+      dataGB: n('dataGB'), dataUnlimited: fd.get('dataUnlimited') === 'on', dailyGB: n('dailyGB'), qosMbps: n('qosMbps'),
+      voice: voice == null ? '무제한' : voice, sms: '기본제공', selectiveDiscount: fd.get('carrierType') === 'MNO',
+      benefits: n('benefitValue') ? [{ label: fd.get('benefitLabel') || '혜택', kind: 'etc', valueKRW: n('benefitValue'), conditional: false }] : [],
+      url: fd.get('url') || null, checkedAt: new Date().toISOString().slice(0, 10), note: '직접 추가한 요금제'
+    };
+    manualPlans.push(p); LS.set('manualPlans', manualPlans);
+    refreshAll();
+  });
+
+  // ---------- 채널 혜택 ----------
+  $('#btnChannel').onclick = () => {
+    const list = DATA.channelBenefits;
+    $('#channelList').innerHTML = list.length ? list.map((cb) => {
+      const o = cbOverrides[cb.id] || {};
+      return `<div class="cb-row"><input type="checkbox" data-cb="${esc(cb.id)}" ${o.enabled ? 'checked' : ''}>
+        <div><b>${esc(cb.channel)}</b> · ${esc(cb.label)}<div class="hint">${esc(cb.note || '')} ${cb.url ? `<a href="${esc(cb.url)}" target="_blank" rel="noopener">출처</a>` : ''} · 확인 ${esc(cb.checkedAt || '-')}</div></div>
+        <div><input type="number" min="0" step="1000" data-cbv="${esc(cb.id)}" value="${esc(o.valueKRW ?? cb.valueKRW)}"><div class="hint">원</div></div></div>`;
+    }).join('') : '<p class="muted">등록된 채널 혜택이 없어요.</p>';
+    $('#dlgChannel').showModal();
+  };
+  $('#channelList').addEventListener('input', (e) => {
+    const id = e.target.dataset.cb || e.target.dataset.cbv; if (!id) return;
+    const o = cbOverrides[id] || {};
+    if (e.target.dataset.cb) o.enabled = e.target.checked; else o.valueKRW = Number(e.target.value) || 0;
+    cbOverrides[id] = o; LS.set('channelBenefitOverrides', cbOverrides); render();
+  });
+
+  // ---------- 기타 ----------
+  $('#btnHelp').onclick = () => $('#dlgHelp').showModal();
+  $('#btnFilters').onclick = () => { const on = $('#aside').classList.toggle('show'); $('#btnFilters').textContent = on ? '조건 닫기' : '조건 설정'; };
+  $('#btnReset').onclick = () => { S = JSON.parse(JSON.stringify(DEFAULTS)); save(); refreshAll(); };
+  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target.matches('[data-close]')) d.close(); }));
+
+  function refreshAll() { bindPanel(); renderStatus(); render(); }
+
+  // ---------- 폰 앱(홈 화면 추가)·오프라인 ----------
+  const ONLINE_PAGE = /^https?:$/.test(location.protocol);
+  const loadedAt = Date.now();
+  function renderNet() {
+    const old = document.getElementById('netPill'); if (old) old.remove();
+    if (ONLINE_PAGE && navigator.onLine === false) {
+      const s = document.createElement('span'); s.id = 'netPill'; s.className = 'pill warn'; s.textContent = '오프라인 · 저장된 데이터';
+      $('#status').appendChild(s);
+    }
+  }
+  if (ONLINE_PAGE) {
+    const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then(() => {
+        const el = $('#appStatus'); if (el) el.textContent = '이 기기에서 오프라인 사용 준비 완료';
+      }).catch(() => {});
+    }
+    window.addEventListener('online', renderNet);
+    window.addEventListener('offline', renderNet);
+    // 홈 화면 앱을 오래 켜 둔 채 다시 열면 새 데이터를 받아오기 (설정은 저장돼 있어 그대로 유지)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false && Date.now() - loadedAt > 3 * 3600 * 1000) location.reload();
+    });
+  }
+
+  window.__MPC = { calc: (p, s) => { const keep = S; S = Object.assign({}, DEFAULTS, s || {}); S.bundle = Object.assign({}, DEFAULTS.bundle, (s || {}).bundle || {}); try { return calc(p); } finally { S = keep; } }, effData, diff, snapshot, mergeFresh };
+  refreshAll();
+  showDiffBanner();
+})();
+</script>
+</body>
+</html>
